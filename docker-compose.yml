@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:16
+    container_name: products_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-products_db}
+      POSTGRES_USER: ${POSTGRES_USER:-products_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-products_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  app:
+    build:
+      context: .
+    container_name: products_app
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg2://products_user:products_password@db:5432/products_db}
+    command: sh -c "python wait_for_db.py && alembic upgrade head && python main.py"
+
+volumes:
+  postgres_data:
